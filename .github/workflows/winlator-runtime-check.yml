@@ -1,0 +1,57 @@
+name: Winlator Runtime Build Check
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - winlator-runtime-foundation
+    paths:
+      - ".gitmodules"
+      - "runtime/**"
+      - ".github/workflows/winlator-runtime-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-winlator:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out EXE2APK and upstream runtime sources
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android native build requirements
+        run: |
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools" "ndk;24.0.8215888" "cmake;3.22.1"
+          yes | sdkmanager --licenses
+
+      - name: Verify recursive runtime sources
+        run: |
+          test -f runtime/winlator-upstream/app/gradlew
+          test -d runtime/winlator-upstream/gladio
+          test -d runtime/winlator-upstream/vortek
+
+      - name: Build upstream Android compatibility app
+        working-directory: runtime/winlator-upstream/app
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Upload runtime build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: winlator-runtime-debug
+          path: runtime/winlator-upstream/app/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
