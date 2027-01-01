@@ -6,7 +6,6 @@ import android.database.Cursor
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
@@ -25,12 +24,12 @@ class MainActivity : Activity() {
     private var selectedName: String? = null
     private var selectedSize: Long? = null
     private var dark = false
-    private lateinit var root: LinearLayout
     private lateinit var fileInfo: TextView
     private lateinit var inspect: TextView
-    private lateinit var status: TextView
+    private lateinit var statusTitle: TextView
+    private lateinit var statusDetail: TextView
     private val requestFile = 4102
-    private val blue = Color.rgb(69, 108, 255)
+    private val accent = Color.rgb(72, 112, 255)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,14 +37,24 @@ class MainActivity : Activity() {
         render()
     }
 
-    private fun c(hex: String) = Color.parseColor(hex)
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-    private fun bg(fill: Int, radius: Int, stroke: Int? = null) = GradientDrawable().apply {
-        setColor(fill); cornerRadius = dp(radius).toFloat()
+    private fun color(value: String) = Color.parseColor(value)
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+    private fun shape(fill: Int, radius: Int, stroke: Int? = null) = GradientDrawable().apply {
+        setColor(fill)
+        cornerRadius = dp(radius).toFloat()
         if (stroke != null) setStroke(dp(1), stroke)
     }
-    private fun text(value: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
-        text = value; textSize = size; setTextColor(color)
+    private fun label(value: String, tint: Int) = TextView(this).apply {
+        text = value
+        textSize = 10f
+        letterSpacing = 0.11f
+        setTextColor(tint)
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    }
+    private fun txt(value: String, size: Float, tint: Int, bold: Boolean = false) = TextView(this).apply {
+        text = value
+        textSize = size
+        setTextColor(tint)
         if (bold) typeface = Typeface.create("sans-serif", Typeface.BOLD)
         setLineSpacing(dp(2).toFloat(), 1f)
     }
@@ -56,87 +65,153 @@ class MainActivity : Activity() {
             ThemeMode.DARK -> true
             ThemeMode.LIGHT -> false
         }
-        val page = c(if (dark) "#0B1020" else "#F4F6FC")
-        val card = c(if (dark) "#141C2F" else "#FFFFFF")
-        val ink = c(if (dark) "#F5F7FF" else "#17213A")
-        val sub = c(if (dark) "#A5B0C7" else "#68748D")
-        val line = c(if (dark) "#293650" else "#E2E8F4")
+        val page = color(if (dark) "#0B1020" else "#F5F7FC")
+        val panel = color(if (dark) "#121B2D" else "#FFFFFF")
+        val panelAlt = color(if (dark) "#1A2740" else "#EEF2FF")
+        val ink = color(if (dark) "#F4F6FC" else "#182238")
+        val secondary = color(if (dark) "#A0ADC4" else "#69758B")
+        val muted = color(if (dark) "#74829C" else "#8A95A8")
+        val outline = color(if (dark) "#273650" else "#E3E8F1")
+
         window.statusBarColor = page
         window.navigationBarColor = page
         window.decorView.systemUiVisibility = if (dark) 0 else
             View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
 
-        root = LinearLayout(this).apply {
+        val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(22), dp(18), dp(22), dp(26))
+            setPadding(dp(20), dp(14), dp(20), dp(18))
             setBackgroundColor(page)
         }
         val scroll = ScrollView(this).apply {
             isFillViewport = true
+            clipToPadding = false
             setBackgroundColor(page)
             addView(root, ScrollView.LayoutParams(-1, -2))
         }
-        root.setOnApplyWindowInsetsListener { v, i ->
-            val top = if (Build.VERSION.SDK_INT >= 30) i.getInsets(WindowInsets.Type.statusBars()).top else i.systemWindowInsetTop
-            val bottom = if (Build.VERSION.SDK_INT >= 30) i.getInsets(WindowInsets.Type.navigationBars()).bottom else i.systemWindowInsetBottom
-            v.setPadding(dp(22), dp(18) + top, dp(22), dp(26) + bottom)
-            i
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            val top = if (Build.VERSION.SDK_INT >= 30) insets.getInsets(WindowInsets.Type.statusBars()).top else insets.systemWindowInsetTop
+            val bottom = if (Build.VERSION.SDK_INT >= 30) insets.getInsets(WindowInsets.Type.navigationBars()).bottom else insets.systemWindowInsetBottom
+            view.setPadding(dp(20), dp(14) + top, dp(20), dp(18) + bottom)
+            insets
         }
 
-        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val logo = text("EX", 14f, Color.WHITE, true).apply {
-            gravity = Gravity.CENTER; background = bg(blue, 12)
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(logo, LinearLayout.LayoutParams(dp(42), dp(42)))
-        header.addView(text("EXE2APK", 19f, ink, true).apply { setPadding(dp(11), 0, 0, 0) },
-            LinearLayout.LayoutParams(0, -2, 1f))
-        val theme = text(mode.name, 11f, ink, true).apply {
-            gravity = Gravity.CENTER; background = bg(card, 18, line)
-            setPadding(dp(15), dp(11), dp(15), dp(11))
+        val logo = txt("E", 19f, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER
+            background = shape(accent, 11)
+        }
+        header.addView(logo, LinearLayout.LayoutParams(dp(38), dp(38)))
+        header.addView(txt("EXE2APK", 17f, ink, true).apply {
+            letterSpacing = 0.015f
+            setPadding(dp(10), 0, 0, 0)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        val theme = txt(mode.name, 10f, secondary, true).apply {
+            gravity = Gravity.CENTER
+            background = shape(panelAlt, 20, outline)
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            minHeight = dp(40)
             setOnClickListener {
-                mode = when (mode) { ThemeMode.AUTO -> ThemeMode.DARK; ThemeMode.DARK -> ThemeMode.LIGHT; ThemeMode.LIGHT -> ThemeMode.AUTO }
+                mode = when (mode) {
+                    ThemeMode.AUTO -> ThemeMode.DARK
+                    ThemeMode.DARK -> ThemeMode.LIGHT
+                    ThemeMode.LIGHT -> ThemeMode.AUTO
+                }
                 getPreferences(0).edit().putString("theme_mode", mode.name).apply()
                 render()
             }
         }
         header.addView(theme)
-        root.addView(header, LinearLayout.LayoutParams(-1, dp(48)))
+        root.addView(header, LinearLayout.LayoutParams(-1, dp(46)))
 
-        root.addView(text("WINDOWS ON ANDROID", 10f, blue, true), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(30); bottomMargin = dp(10) })
-        root.addView(text("Your Windows apps.\nOn your Android device.", 30f, ink, true))
-        root.addView(text("Choose an .exe file to inspect it on this device.", 15f, sub), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10); bottomMargin = dp(25) })
+        root.addView(label("WINDOWS APP COMPATIBILITY", accent), LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(34)
+            bottomMargin = dp(8)
+        })
+        root.addView(txt("Run Windows apps\non Android.", 27f, ink, true))
+        root.addView(txt("Select an executable to check its file details.", 14f, secondary), LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(9)
+            bottomMargin = dp(24)
+        })
 
         val fileCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; background = bg(card, 17, line)
-            setPadding(dp(18), dp(19), dp(18), dp(18))
-        }
-        fileCard.addView(text("APPLICATION FILE", 10f, sub, true))
-        val choose = text("＋   Choose EXE file", 15f, Color.WHITE, true).apply {
-            gravity = Gravity.CENTER; background = bg(blue, 13)
-            setOnClickListener { openPicker() }
-        }
-        fileCard.addView(choose, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(16) })
-        fileInfo = text("No file selected", 13f, sub).apply { setPadding(dp(2), dp(15), dp(2), 0) }
-        fileCard.addView(fileInfo)
-        root.addView(fileCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
-
-        inspect = text("Inspect selected file", 15f, c(if (dark) "#64718C" else "#9AA5BA"), true).apply {
-            gravity = Gravity.CENTER; background = bg(if (dark) c("#202B42") else c("#E3E8F2"), 13)
-            isEnabled = false; setOnClickListener { inspectFile() }
-        }
-        root.addView(inspect, LinearLayout.LayoutParams(-1, dp(54)).apply { bottomMargin = dp(22) })
-
-        val statusCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; background = bg(card, 17, line)
+            orientation = LinearLayout.VERTICAL
+            background = shape(panel, 16, outline)
             setPadding(dp(17), dp(17), dp(17), dp(17))
         }
-        statusCard.addView(text("●  ENGINE STATUS", 10f, c("#F0A43A"), true))
-        status = text("Conversion engine not connected", 16f, ink, true).apply { setPadding(0, dp(11), 0, dp(5)) }
-        statusCard.addView(status)
-        statusCard.addView(text("This build can select and inspect an EXE file. The Windows compatibility runtime and APK packaging system are still being developed.", 13f, sub))
+        val fileHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        fileHeader.addView(label("01", accent))
+        fileHeader.addView(label("   SOURCE FILE", secondary))
+        fileCard.addView(fileHeader)
+        val chooseRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = shape(panelAlt, 12, outline)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            setOnClickListener { openPicker() }
+        }
+        val fileIcon = txt("EXE", 11f, accent, true).apply {
+            gravity = Gravity.CENTER
+            background = shape(if (dark) color("#263B70") else color("#DDE6FF"), 9)
+        }
+        chooseRow.addView(fileIcon, LinearLayout.LayoutParams(dp(42), dp(42)))
+        val chooseText = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(11), 0, 0, 0)
+        }
+        chooseText.addView(txt("Choose a file", 14f, ink, true))
+        chooseText.addView(txt("Windows executable  ·  .exe", 11f, secondary), LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(3)
+        })
+        chooseRow.addView(chooseText, LinearLayout.LayoutParams(0, -2, 1f))
+        chooseRow.addView(txt("›", 27f, secondary))
+        fileCard.addView(chooseRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(15) })
+        fileInfo = txt("No file selected", 12f, muted).apply {
+            setPadding(dp(2), dp(13), dp(2), 0)
+        }
+        fileCard.addView(fileInfo)
+        root.addView(fileCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(13) })
+
+        inspect = txt("Inspect file", 14f, color(if (dark) "#65738E" else "#9AA5B7"), true).apply {
+            gravity = Gravity.CENTER
+            background = shape(if (dark) color("#1B2941") else color("#E7EBF3"), 12)
+            minHeight = dp(52)
+            isEnabled = false
+            setOnClickListener { inspectFile() }
+        }
+        root.addView(inspect, LinearLayout.LayoutParams(-1, dp(52)).apply { bottomMargin = dp(20) })
+
+        val statusCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = shape(panel, 16, outline)
+            setPadding(dp(16), dp(15), dp(16), dp(15))
+        }
+        val statusHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val dot = txt("●", 9f, color("#E6A23C"))
+        statusHeader.addView(dot)
+        statusHeader.addView(label("   ENGINE STATUS", secondary))
+        statusCard.addView(statusHeader)
+        statusTitle = txt("Runtime in development", 14f, ink, true).apply {
+            setPadding(0, dp(10), 0, dp(4))
+        }
+        statusCard.addView(statusTitle)
+        statusDetail = txt("The current build can select and inspect files. EXE conversion and Windows-app runtime are not available yet.", 12f, secondary)
+        statusCard.addView(statusDetail)
         root.addView(statusCard)
-        root.addView(text("EXE2APK  •  ANDROID EDITION", 10f, sub, true).apply {
-            gravity = Gravity.CENTER; setPadding(0, dp(25), 0, 0)
+
+        root.addView(txt("EXE2APK  /  ANDROID", 10f, muted, true).apply {
+            gravity = Gravity.CENTER
+            letterSpacing = 0.08f
+            setPadding(0, dp(24), 0, dp(4))
         })
         setContentView(scroll)
         scroll.requestApplyInsets()
@@ -144,7 +219,10 @@ class MainActivity : Activity() {
     }
 
     private fun openPicker() {
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "*/*" }
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+        }
         startActivityForResult(intent, requestFile)
     }
 
@@ -158,13 +236,15 @@ class MainActivity : Activity() {
             cursor = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
             if (cursor != null && cursor.moveToFirst()) {
                 selectedName = cursor.getString(cursor.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME))
-                val index = cursor.getColumnIndex(OpenableColumns.SIZE)
-                selectedSize = if (index >= 0 && !cursor.isNull(index)) cursor.getLong(index) else null
+                val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                selectedSize = if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else null
             }
         } catch (_: Exception) {
             selectedName = uri.lastPathSegment?.substringAfterLast('/') ?: "Selected file"
             selectedSize = null
-        } finally { cursor?.close() }
+        } finally {
+            cursor?.close()
+        }
         updateFile()
     }
 
@@ -173,21 +253,22 @@ class MainActivity : Activity() {
         if (name == null) {
             fileInfo.text = "No file selected"
             inspect.isEnabled = false
-            inspect.setTextColor(c(if (dark) "#64718C" else "#9AA5BA"))
-            inspect.background = bg(c(if (dark) "#202B42" else "#E3E8F2"), 13)
+            inspect.setTextColor(color(if (dark) "#65738E" else "#9AA5B7"))
+            inspect.background = shape(color(if (dark) "#1B2941" else "#E7EBF3"), 12)
         } else {
             val size = selectedSize?.let { String.format(Locale.US, "%.2f MB", it / 1048576.0) } ?: "Size unavailable"
-            fileInfo.text = "$name  •  $size"
+            fileInfo.text = "$name  ·  $size"
             inspect.isEnabled = true
             inspect.setTextColor(Color.WHITE)
-            inspect.background = bg(blue, 13)
+            inspect.background = shape(accent, 12)
         }
     }
 
     private fun inspectFile() {
         val name = selectedName ?: return
         val valid = name.lowercase(Locale.ROOT).endsWith(".exe")
-        status.text = if (valid) "EXE file detected — ready for compatibility checks" else "This file does not have an .exe extension."
-        Toast.makeText(this, if (valid) "EXE file inspected" else "Please select an .exe file", Toast.LENGTH_SHORT).show()
+        statusTitle.text = if (valid) "EXE file selected" else "Unsupported file type"
+        statusDetail.text = if (valid) "File details were read successfully. The compatibility runtime is still under development." else "Choose a file with the .exe extension."
+        Toast.makeText(this, if (valid) "File inspected" else "Please select an .exe file", Toast.LENGTH_SHORT).show()
     }
 }
