@@ -10,6 +10,8 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.provider.MediaStore
+import android.content.ContentValues
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -29,6 +31,7 @@ class MainActivity : Activity() {
     private var dark = false
     private lateinit var fileInfo: TextView
     private lateinit var inspect: TextView
+    private lateinit var runWithRuntime: TextView
     private lateinit var statusTitle: TextView
     private lateinit var statusDetail: TextView
     private val requestFile = 4102
@@ -188,7 +191,16 @@ class MainActivity : Activity() {
             isEnabled = false
             setOnClickListener { inspectFile() }
         }
-        root.addView(inspect, LinearLayout.LayoutParams(-1, dp(52)).apply { bottomMargin = dp(20) })
+        root.addView(inspect, LinearLayout.LayoutParams(-1, dp(52)).apply { bottomMargin = dp(10) })
+
+        runWithRuntime = txt("Prepare file & open runtime", 14f, color(if (dark) "#DCE6FF" else "#315FEA"), true).apply {
+            gravity = Gravity.CENTER
+            background = shape(panelAlt, 12, outline)
+            minHeight = dp(50)
+            isEnabled = false
+            setOnClickListener { prepareAndOpenRuntime() }
+        }
+        root.addView(runWithRuntime, LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(20) })
 
         val statusCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -257,15 +269,74 @@ class MainActivity : Activity() {
         if (name == null) {
             fileInfo.text = "No file selected"
             inspect.isEnabled = false
+            runWithRuntime.isEnabled = false
+            runWithRuntime.alpha = 0.45f
             inspect.setTextColor(color(if (dark) "#65738E" else "#9AA5B7"))
             inspect.background = shape(color(if (dark) "#1B2941" else "#E7EBF3"), 12)
         } else {
             val size = selectedSize?.let { String.format(Locale.US, "%.2f MB", it / 1048576.0) } ?: "Size unavailable"
             fileInfo.text = "$name  ·  $size"
             inspect.isEnabled = true
+            runWithRuntime.isEnabled = true
+            runWithRuntime.alpha = 1f
             inspect.setTextColor(Color.WHITE)
             inspect.background = shape(accent, 12)
         }
+    }
+
+    private fun prepareAndOpenRuntime() {
+        val uri = selectedUri ?: return
+        val name = selectedName ?: "application.exe"
+        if (!name.lowercase(Locale.ROOT).endsWith(".exe")) {
+            statusTitle.text = "Unsupported file type"
+            statusDetail.text = "Choose a Windows executable ending in .exe."
+            return
+        }
+        val launchIntent = packageManager.getLaunchIntentForPackage("com.winlator")
+        if (launchIntent == null) {
+            statusTitle.text = "Runtime app not installed"
+            statusDetail.text = "Winlator is built and tested, but Android installs it as a separate app at this stage. Install Winlator first, then return here. EXE2APK can prepare the selected file in Downloads."
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/brunodev85/winlator/releases")))
+            return
+        }
+        statusTitle.text = "Preparing executable…"
+        statusDetail.text = "Copying the selected file to Downloads/EXE2APK."
+        Thread {
+            val result = runCatching {
+                if (Build.VERSION.SDK_INT < 29) throw IllegalStateException("Shared Downloads export requires Android 10 or newer.")
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, "EXE2APK_" + System.currentTimeMillis() + "_" + name)
+                    put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream")
+                    put(MediaStore.Downloads.RELATIVE_PATH, "Download/EXE2APK")
+                    put(MediaStore.Downloads.IS_PENDING, 1)
+                }
+                val outputUri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw IllegalStateException("Android could not create the Downloads file.")
+                try {
+                    contentResolver.openInputStream(uri).use { input ->
+                        if (input == null) throw IllegalStateException("Could not read the selected EXE.")
+                        contentResolver.openOutputStream(outputUri).use { output ->
+                            if (output == null) throw IllegalStateException("Could not write the EXE to Downloads.")
+                            input.copyTo(output)
+                        }
+                    }
+                    val ready = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
+                    contentResolver.update(outputUri, ready, null, null)
+                } catch (error: Exception) {
+                    contentResolver.delete(outputUri, null, null)
+                    throw error
+                }
+            }
+            runOnUiThread {
+                result.onSuccess {
+                    statusTitle.text = "EXE copied to Downloads"
+                    statusDetail.text = "In Winlator, open a compatible container and browse to Downloads/EXE2APK. Select the copied EXE there. This hand-off does not convert the EXE into an APK."
+                    startActivity(launchIntent)
+                }.onFailure { error ->
+                    statusTitle.text = "Could not prepare EXE"
+                    statusDetail.text = error.message ?: "Android could not copy the selected file."
+                }
+            }
+        }.start()
     }
 
     private fun inspectFile() {
