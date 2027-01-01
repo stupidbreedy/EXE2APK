@@ -2,6 +2,7 @@ package com.exe2apk.app
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.database.Cursor
 import android.graphics.Color
 import android.graphics.Typeface
@@ -23,6 +24,7 @@ class MainActivity : Activity() {
     private var mode = ThemeMode.AUTO
     private var selectedName: String? = null
     private var selectedSize: Long? = null
+    private var selectedUri: Uri? = null
     private var dark = false
     private lateinit var fileInfo: TextView
     private lateinit var inspect: TextView
@@ -178,7 +180,7 @@ class MainActivity : Activity() {
         fileCard.addView(fileInfo)
         root.addView(fileCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(13) })
 
-        inspect = txt("Inspect file", 14f, color(if (dark) "#65738E" else "#9AA5B7"), true).apply {
+        inspect = txt("Analyze EXE", 14f, color(if (dark) "#65738E" else "#9AA5B7"), true).apply {
             gravity = Gravity.CENTER
             background = shape(if (dark) color("#1B2941") else color("#E7EBF3"), 12)
             minHeight = dp(52)
@@ -231,6 +233,7 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != requestFile || resultCode != RESULT_OK) return
         val uri = data?.data ?: return
+        selectedUri = uri
         var cursor: Cursor? = null
         try {
             cursor = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
@@ -266,9 +269,30 @@ class MainActivity : Activity() {
 
     private fun inspectFile() {
         val name = selectedName ?: return
-        val valid = name.lowercase(Locale.ROOT).endsWith(".exe")
-        statusTitle.text = if (valid) "EXE file selected" else "Unsupported file type"
-        statusDetail.text = if (valid) "File details were read successfully. The compatibility runtime is still under development." else "Choose a file with the .exe extension."
-        Toast.makeText(this, if (valid) "File inspected" else "Please select an .exe file", Toast.LENGTH_SHORT).show()
+        val uri = selectedUri ?: return
+        if (!name.lowercase(Locale.ROOT).endsWith(".exe")) {
+            statusTitle.text = "Unsupported file type"
+            statusDetail.text = "Choose a Windows executable ending in .exe."
+            return
+        }
+        statusTitle.text = "Analyzing executable…"
+        statusDetail.text = "Reading the Windows PE header and checking its CPU architecture."
+        Thread {
+            val result = runCatching {
+                contentResolver.openInputStream(uri)?.use { PeAnalyzer.analyze(it) }
+                    ?: throw IllegalStateException("Android could not open this file.")
+            }
+            runOnUiThread {
+                result.onSuccess { info ->
+                    statusTitle.text = "Valid Windows executable"
+                    statusDetail.text = "Architecture: ${info.architecture} ( ${info.bits}-bit )\nSubsystem: ${info.subsystem}\nSections: ${info.sections}\n\nThis file has a valid PE header. Running it still requires the Windows compatibility runtime, which is not integrated yet."
+                    Toast.makeText(this, "EXE analysis complete", Toast.LENGTH_SHORT).show()
+                }.onFailure { error ->
+                    statusTitle.text = "Could not analyze EXE"
+                    statusDetail.text = error.message ?: "The file is not a supported Windows PE executable."
+                    Toast.makeText(this, "EXE analysis failed", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }.start()
     }
 }
