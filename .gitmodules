@@ -1,0 +1,4 @@
+[submodule "runtime/winlator-upstream"]
+	path = runtime/winlator-upstream
+	url = https://github.com/brunodev85/winlator.git
+	branch = main
