@@ -285,9 +285,10 @@ class MainActivity : Activity() {
             }
             runOnUiThread {
                 result.onSuccess { info ->
-                    statusTitle.text = "Valid Windows executable"
-                    statusDetail.text = "Architecture: ${info.architecture} ( ${info.bits}-bit )\nSubsystem: ${info.subsystem}\nSections: ${info.sections}\n\nThis file has a valid PE header. Running it still requires the Windows compatibility runtime, which is not integrated yet."
-                    Toast.makeText(this, "EXE analysis complete", Toast.LENGTH_SHORT).show()
+                    val compatibility = ArchitectureSupport.assess(info.architecture)
+                    statusTitle.text = "Executable architecture checked"
+                    statusDetail.text = "Windows: ${info.architecture} · ${info.bits}-bit\nAndroid ABIs: ${compatibility.hostAbis.joinToString()}\nCPU match: ${compatibility.cpuMatch}\nTranslation: ${compatibility.translation}\nSubsystem: ${info.subsystem} · Sections: ${info.sections}\n\n${compatibility.readiness}"
+                    Toast.makeText(this, "Architecture check complete", Toast.LENGTH_SHORT).show()
                 }.onFailure { error ->
                     statusTitle.text = "Could not analyze EXE"
                     statusDetail.text = error.message ?: "The file is not a supported Windows PE executable."
