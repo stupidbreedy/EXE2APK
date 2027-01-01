@@ -6,7 +6,7 @@
 
 EXE2APK is being built as a native Android application with a local compatibility runtime and an APK packaging workflow. The aim is to let users work with Windows application files on an Android device without installing Windows or relying on remote desktop.
 
-> **Current status — early development.** This repository is the foundation of the converter. The native Android shell and a real Windows PE-header analyzer are implemented. The Windows compatibility runtime, conversion pipeline, and application execution are not yet implemented. No EXE-to-APK conversion is currently available, and compatibility with Roblox Studio has not been established.
+> **Current status — early development.** This repository is the foundation of the converter. The native Android shell, Windows PE-header analyzer, and Windows-to-Android CPU architecture assessment are implemented. The assessment identifies when x86/x64 translation is needed; it does not include the translators. The Windows compatibility runtime, conversion pipeline, and application execution are not yet implemented. No EXE-to-APK conversion is currently available, and compatibility with Roblox Studio has not been established.
 
 ## What EXE2APK is building
 
@@ -33,7 +33,7 @@ The planned workflow is:
 | Component | Status |
 | --- | --- |
 | Native Android application foundation | In progress |
-| EXE selection and PE-header analysis (architecture, bitness, subsystem) | Implemented |
+| EXE selection and PE-header analysis (architecture, bitness, subsystem) | Implemented |\n| Windows CPU architecture vs Android ABI assessment | Implemented (diagnostic only) |
 | Automatic device theme and manual theme control | Planned |
 | Windows compatibility runtime | Not implemented |
 | EXE compatibility analysis | Not implemented |
