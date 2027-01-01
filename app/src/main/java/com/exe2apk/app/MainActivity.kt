@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.provider.OpenableColumns
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -89,7 +90,7 @@ class MainActivity : Activity() {
             isFillViewport = true
             clipToPadding = false
             setBackgroundColor(page)
-            addView(root, ScrollView.LayoutParams(-1, -2))
+            addView(root, ViewGroup.LayoutParams(-1, -2))
         }
         root.setOnApplyWindowInsetsListener { view, insets ->
             val top = if (Build.VERSION.SDK_INT >= 30) insets.getInsets(WindowInsets.Type.statusBars()).top else insets.systemWindowInsetTop
