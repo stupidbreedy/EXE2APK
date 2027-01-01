@@ -1,21 +1,32 @@
-# Windows runtime foundation
+# Windows runtime integration
 
-EXE2APK is preparing to use the upstream Winlator Android compatibility environment as its local Windows-app runtime.
+EXE2APK now builds the upstream Winlator Android compatibility app in CI and includes an EXE hand-off in its own interface.
 
-## Pinned upstream source
+## Upstream runtime
 
 - Project: https://github.com/brunodev85/winlator
 - Pinned commit: `21fb449e9792825dfbaa220c307c0da7f18d074d`
-- The upstream project uses separate Git submodules for its Android app, Vortek and GLadio components. Clone this repository with recursive submodules when preparing a native runtime build.
+- The source is included as a recursive Git submodule.
+- The upstream Android app build completed successfully in GitHub Actions.
 
-## Integration status
+## Current EXE2APK hand-off
 
-This branch records the upstream runtime source as a Git submodule. It does **not** yet mean that the runtime is compiled into EXE2APK or that EXE files can already run. The next engineering work is to build the upstream Android app and native components reproducibly, then integrate the runtime lifecycle and file hand-off into the EXE2APK interface.
+The EXE2APK interface can:
+1. Select a Windows `.exe` file.
+2. Analyze its PE header and architecture.
+3. Copy the selected EXE into the shared `Downloads/EXE2APK` folder.
+4. Launch the Winlator app if it is installed.
+
+The user then opens a compatible Winlator container and selects the copied file. This is a working file hand-off, not a one-tap launch or APK conversion.
+
+## Important integration boundary
+
+At this stage, Winlator is built as a separate Android application with package ID `com.winlator`. Its native runtime is **not yet embedded inside the EXE2APK package**. The user must install Winlator separately. A single-package EXE2APK build requires porting/forking the upstream app module and native build graph, then adapting its container lifecycle and UI; simply adding the upstream app as a Gradle dependency cannot merge two Android application packages.
 
 ## Compatibility
 
-Winlator targets Windows x86-64 applications on Android using Wine and Box86/Box64. Application compatibility depends on CPU, graphics drivers, Windows APIs and the application's own requirements. Roblox Studio is not guaranteed to run.
+Winlator uses Wine and Box86/Box64 to run supported Windows x86/x64 applications on Android. Compatibility depends on CPU architecture, graphics drivers, Windows APIs and application requirements. Roblox Studio is not guaranteed to run.
 
 ## Licensing
 
-Winlator and its bundled components have their own licenses and notices. Preserve all upstream copyright notices and comply with each component's license before distributing a combined APK.
+Winlator and its bundled components have their own licenses and notices. Preserve upstream copyright notices and comply with each component's license before distributing a combined APK.
