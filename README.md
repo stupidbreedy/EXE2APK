@@ -2,6 +2,8 @@
 
 **Convert Windows (.exe) applications into Android (.apk) apps and run supported applications directly on Android.**
 
+[![Android CI](https://github.com/stupidbreedy/EXE2APK/actions/workflows/android-ci.yml/badge.svg)](https://github.com/stupidbreedy/EXE2APK/actions/workflows/android-ci.yml)
+
 EXE2APK is being built as a native Android application with a local compatibility runtime and an APK packaging workflow. The aim is to let users work with Windows application files on an Android device without installing Windows or relying on remote desktop.
 
 > **Current status — early development.** This repository is the foundation of the converter. The native Android shell and file inspection are the first milestone. The Windows compatibility runtime, conversion pipeline, and application execution are not yet implemented. No EXE-to-APK conversion is currently available, and compatibility with Roblox Studio has not been established.
