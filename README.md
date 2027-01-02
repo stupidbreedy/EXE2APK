@@ -103,3 +103,11 @@ Distributed under the MIT Licence. See [LICENSE](LICENSE).
 ---
 
 EXE2APK is an independent project. Windows is a trademark of Microsoft Corporation. Android is a trademark of Google LLC. This project is not affiliated with or endorsed by either company.
+
+
+## Latest test build
+
+- App version: `0.2.0`
+- Android install ID: `com.exe2apk.mobile` (changed to avoid package conflicts with earlier test APKs).
+- APK filename: `Exe2Apk.apk`.
+- The launcher icon uses the updated EXE-to-APK mark.
