@@ -9,11 +9,11 @@ android {
 
     defaultConfig {
         // New unique install ID avoids conflicts with earlier EXE2APK test builds.
-        applicationId = "com.exe2apk.mobile"
+        applicationId = "com.exe2apk.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
     }
 
     compileOptions {
