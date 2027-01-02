@@ -1,3 +1,4 @@
+# Build the latest Android source and publish the APK to main.
 name: Publish APK to main
 
 on:
