@@ -8,7 +8,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        // New unique install ID avoids conflicts with earlier EXE2APK test builds.
+        // Keep the existing application ID so Android can update the installed app.
         applicationId = "com.exe2apk.app"
         minSdk = 26
         targetSdk = 35
